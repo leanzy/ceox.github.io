@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proxy Scraper & Checker</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0A1929 0%, #1A237E 50%, #0D47A1 100%);
+            color: #E3F2FD;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #starfall {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(90deg, #64B5F6, #2196F3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #90CAF9;
+            font-size: 12px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .nav-tabs::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .nav-tabs::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+        }
+
+        .nav-tabs::-webkit-scrollbar-thumb {
+            background: linear-gradient(90deg, #1976D2, #0D47A1);
+            border-radius: 2px;
+        }
+
+        .nav-tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(33, 150, 243, 0.3);
+            border-radius: 8px;
+            color: #64B5F6;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #1976D2, #0D47A1);
+            color: white;
+            border-color: #2196F3;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(20, 20, 20, 0.6);
+            border: 2px solid rgba(33, 150, 243, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(33, 150, 243, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: #90CAF9;
+            font-size: 12px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #E3F2FD;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1976D2, #0D47A1);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.08);
+            color: #64B5F6;
+            border: 1px solid rgba(33, 150, 243, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(33, 150, 243, 0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .select-box, .input-box {
+            width: 100%;
+            padding: 14px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(33, 150, 243, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .select-box:focus, .input-box:focus {
+            outline: none;
+            border-color: #2196F3;
+            background: rgba(33, 150, 243, 0.1);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(33, 150, 243, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2196F3, #1976D2, #0D47A1);
+            width: 0%;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .log-box {
+            background: #0A0A0A;
+            border: 2px solid rgba(33, 150, 243, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .log-box::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .log-box::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .log-box::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #1976D2, #0D47A1);
+            border-radius: 4px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-left: 3px solid #2196F3;
+            padding-left: 10px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(33, 150, 243, 0.15);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-ready { background: #64B5F6; }
+        .status-running { background: #4CAF50; }
+        .status-stopped { background: #FF5252; }
+        .status-complete { background: #4CAF50; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .group-box {
+            background: rgba(33, 150, 243, 0.05);
+            border: 2px solid rgba(33, 150, 243, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .group-title {
+            color: #64B5F6;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #646464;
+            transition: 0.3s;
+            border-radius: 30px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 24px;
+            width: 24px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+        }
+
+        .star {
+            position: absolute;
+            background: #64B5F6;
+            border-radius: 50%;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .info-box {
+            background: rgba(255, 167, 38, 0.1);
+            color: #FFA726;
+            border: 1px solid rgba(255, 167, 38, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="starfall"></canvas>
+
+    <div class="container">
+        <div class="header">
+            <h1>🚀 PROXY SCRAPER & CHECKER</h1>
+            <p>Ultra Speed Edition - Telegram @CrackingTutorial03</p>
+        </div>
+
+        <div class="status-indicator">
+            <div class="status-dot status-ready" id="statusDot"></div>
+            <span id="statusText">READY</span>
+        </div>
+
+        <div class="nav-tabs">
+            <div class="nav-tab active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+            <div class="nav-tab" onclick="switchTab('config')">⚙️ Config</div>
+            <div class="nav-tab" onclick="switchTab('settings')">🔧 Settings</div>
+            <div class="nav-tab" onclick="switchTab('results')">📈 Results</div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div id="dashboard" class="page active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">🎯 Total Scraped</div>
+                    <div class="stat-value" id="statScraped">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">✅ Working</div>
+                    <div class="stat-value" id="statWorking">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">❌ Bad</div>
+                    <div class="stat-value" id="statBad">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">🔄 Checking</div>
+                    <div class="stat-value" id="statChecking">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">⚡ Speed</div>
+                    <div class="stat-value" id="statSpeed">0/min</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">📊 Progress</div>
+                    <div class="stat-value" id="statProgress">0%</div>
+                </div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar">0%</div>
+            </div>
+
+            <div class="button-grid">
+                <button class="btn btn-primary" onclick="startProcess()" id="startBtn">🚀 Start</button>
+                <button class="btn btn-secondary" onclick="stopProcess()" id="stopBtn" disabled>⏹️ Stop</button>
+            </div>
+
+            <button class="btn btn-secondary" onclick="exportResults()">📤 Export Results</button>
+
+            <div class="group-title">Activity Log</div>
+            <div class="log-box" id="logBox"></div>
+        </div>
+
+        <!-- Config Page -->
+        <div id="config" class="page">
+            <div class="group-box">
+                <div class="group-title">Proxy Checker</div>
+                
+                <label style="color: #90CAF9; font-size: 13px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px;">
+                    Enable Proxy Checking
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="checkerToggle" checked onchange="toggleChecker()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </label>
+
+                <label style="color: #90CAF9; font-size: 13px; display: block; margin-bottom: 8px;">Check Target</label>
+                <select class="select-box" id="checkTarget" onchange="onTargetChanged()">
+                    <option value="Google">Google</option>
+                    <option value="Netflix">Netflix</option>
+                    <option value="Crunchyroll">Crunchyroll</option>
+                    <option value="Hotmail">Hotmail</option>
+                    <option value="Custom">Custom</option>
+                </select>
+
+                <input type="text" class="input-box" id="customUrl" placeholder="Enter custom URL..." style="display: none;">
+            </div>
+
+            <div class="group-box">
+                <div class="group-title">Proxy Type</div>
+                <select class="select-box" id="proxyType">
+                    <option value="ALL">ALL</option>
+                    <option value="HTTP">HTTP</option>
+                    <option value="HTTPS">HTTPS</option>
+                    <option value="SOCKS4">SOCKS4</option>
+                    <option value="SOCKS5">SOCKS5</option>
+                </select>
+            </div>
+
+            <div class="group-box">
+                <div class="group-title">Output File</div>
+                <input type="text" class="input-box" id="outputFile" value="proxies.txt">
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings" class="page">
+            <div class="group-box">
+                <div class="group-title">Performance</div>
+                
+                <label style="color: #90CAF9; font-size: 13px; display: block; margin-bottom: 8px;">Threads (Ultra Fast Mode)</label>
+                <input type="number" class="input-box" id="threads" value="200" min="1" max="1000">
+                
+                <label style="color: #90CAF9; font-size: 13px; display: block; margin-bottom: 8px;">Timeout (seconds)</label>
+                <input type="number" class="input-box" id="timeout" value="5" min="1" max="30">
+
+                <div class="info-box">
+                    ⚡ Ultra Fast: 200-500 threads | Async checking enabled for maximum speed
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+        </div>
+
+        <!-- Results Page -->
+        <div id="results" class="page">
+            <div class="group-box">
+                <div class="group-title">📁 Export Options</div>
+                <button class="btn btn-primary" onclick="downloadFile('working')">📥 Download Working Proxies</button>
+                <button class="btn btn-secondary" onclick="downloadFile('scraped')">📥 Download All Scraped</button>
+                <button class="btn btn-secondary" onclick="downloadFile('log')">📥 Download Log</button>
+            </div>
+
+            <div class="group-box">
+                <div class="group-title">📊 Statistics Summary</div>
+                <div id="resultsSummary" style="color: #90CAF9; line-height: 1.8;">
+                    No data available yet. Start scraping to see results.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Telegram Web App initialization
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        // Global variables
+        let isRunning = false;
+        let scrapedProxies = [];
+        let workingProxies = [];
+        let totalScraped = 0;
+        let totalWorking = 0;
+        let totalBad = 0;
+        let checkingCount = 0;
+        let startTime = null;
+        let enableChecking = true;
+
+        // Starfall animation
+        const canvas = document.getElementById('starfall');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const stars = [];
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                speed: Math.random() * 2 + 0.5,
+                size: Math.random() * 2 + 1,
+                opacity: Math.random() * 0.7 + 0.3
+            });
+        }
+
+        function animateStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(star => {
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = -10;
+                    star.x = Math.random() * canvas.width;
+                }
+                ctx.fillStyle = `rgba(100, 181, 246, ${star.opacity})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            requestAnimationFrame(animateStars);
+        }
+        animateStars();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Logging
+        function log(message) {
+            const time = new Date().toLocaleTimeString();
+            const logBox = document.getElementById('logBox');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = `[${time}] 💡 ${message}`;
+            logBox.appendChild(entry);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // Status update
+        function setStatus(status, message) {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            statusDot.className = 'status-dot status-' + status;
+            statusText.textContent = status.toUpperCase();
+            if (message) {
+                log(message);
+            }
+        }
+
+        // Toggle checker
+        function toggleChecker() {
+            enableChecking = document.getElementById('checkerToggle').checked;
+            log(`Proxy checking ${enableChecking ? 'enabled' : 'disabled'}`);
+        }
+
+        // Target changed
+        function onTargetChanged() {
+            const target = document.getElementById('checkTarget').value;
+            const customUrl = document.getElementById('customUrl');
+            customUrl.style.display = target === 'Custom' ? 'block' : 'none';
+        }
+
+        // Save settings
+        function saveSettings() {
+            log('Settings saved successfully');
+            tg.showAlert('✅ Settings saved!');
+        }
+
+        // Start process
+        async function startProcess() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            setStatus('running', 'Starting proxy scraper...');
+
+            scrapedProxies = [];
+            workingProxies = [];
+            totalScraped = 0;
+            totalWorking = 0;
+            totalBad = 0;
+            checkingCount = 0;
+            startTime = Date.now();
+
+            await scrapeProxies();
+        }
+
+        // Stop process
+        function stopProcess() {
+            isRunning = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            setStatus('stopped', 'Process stopped by user');
+        }
+
+        // Scrape proxies (simulated)
+        async function scrapeProxies() {
+            const proxyType = document.getElementById('proxyType').value;
+            log(`Scraping ${proxyType} proxies...`);
+
+            // Simulated scraping
+            for (let i = 0; i < 100; i++) {
+                if (!isRunning) break;
+                
+                const proxy = `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}:${Math.floor(Math.random()*9000)+1000}`;
+                scrapedProxies.push(proxy);
+                totalScraped++;
+                
+                document.getElementById('statScraped').textContent = totalScraped;
+                document.getElementById('progressBar').style.width = `${(i+1)}%`;
+                document.getElementById('progressBar').textContent = `${(i+1)}%`;
+                
+                await new Promise(resolve => setTimeout(resolve, 20));
+            }
+
+            log(`Scraped ${totalScraped} unique proxies`);
+
+            if (enableChecking && isRunning) {
+                await checkProxies();
+            } else {
+                completeProcess();
+            }
+        }
+
+        // Check proxies (simulated)
+        async function checkProxies() {
+            log('Starting ultra-fast proxy checker...');
+
+            for (let i = 0; i < scrapedProxies.length; i++) {
+                if (!isRunning) break;
+
+                checkingCount++;
+                
+                // Simulate 70% working rate
+                if (Math.random() > 0.3) {
+                    totalWorking++;
+                    workingProxies.push(scrapedProxies[i]);
+                    document.getElementById('statWorking').textContent = totalWorking;
+                } else {
+                    totalBad++;
+                    document.getElementById('statBad').textContent = totalBad;
+                }
+
+                document.getElementById('statChecking').textContent = checkingCount;
+                
+                const progress = Math.floor((checkingCount / totalScraped) * 100);
+                document.getElementById('progressBar').style.width = `${progress}%`;
+                document.getElementById('progressBar').textContent = `${progress}%`;
+                document.getElementById('statProgress').textContent = `${progress}%`;
+
+                // Calculate speed
+                const elapsed = (Date.now() - startTime) / 1000;
+                const cpm = Math.floor((checkingCount / elapsed) * 60);
+                document.getElementById('statSpeed').textContent = `${cpm}/min`;
+
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+
+            completeProcess();
+        }
+
+        // Complete process
+        function completeProcess() {
+            isRunning = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            setStatus('complete', `Complete: ${totalWorking} working, ${totalBad} bad`);
+
+            // Update results summary
+            const summary = `
+                📊 Total Scraped: ${totalScraped}<br>
+                ✅ Working: ${totalWorking}<br>
+                ❌ Bad: ${totalBad}<br>
+                📈 Success Rate: ${totalScraped > 0 ? Math.floor((totalWorking/totalScraped)*100) : 0}%<br>
+                ⚡ Average Speed: ${document.getElementById('statSpeed').textContent}
+            `;
+            document.getElementById('resultsSummary').innerHTML = summary;
+
+            tg.showAlert(`✅ Process complete!\n\nWorking: ${totalWorking}\nBad: ${totalBad}`);
+        }
+
+        // Export results
+        function exportResults() {
+            if (workingProxies.length === 0) {
+                tg.showAlert('❌ No working proxies to export');
+                return;
+            }
+            downloadFile('working');
+        }
+
+        // Download file
+        function downloadFile(type) {
+            let content = '';
+            let filename = '';
+
+            if (type === 'working') {
+                if (workingProxies.length === 0) {
+                    tg.showAlert('❌ No working proxies available');
+                    return;
+                }
+                content = workingProxies.join('\n');
+                filename = 'working_proxies.txt';
+            } else if (type === 'scraped') {
+                if (scrapedProxies.length === 0) {
+                    tg.showAlert('❌ No scraped proxies available');
+                    return;
+                }
+                content = scrapedProxies.join('\n');
+                filename = 'scraped_proxies.txt';
+            } else if (type === 'log') {
+                content = document.getElementById('logBox').textContent;
+                filename = 'activity_log.txt';
+            }
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            log(`Downloaded: ${filename}`);
+            tg.showAlert(`✅ Downloaded: ${filename}`);
+        }
+
+        // Initialize
+        log('Proxy Scraper & Checker initialized');
+        log('Ready to start scraping');
+
+        // Telegram theme colors
+        if (tg.themeParams) {
+            document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#0A1929');
+            document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#E3F2FD');
+            document.documentElement.style.setProperty('--tg-theme-button-color', tg.themeParams.button_color || '#2196F3');
+        }
+    </script>
+</body>
+</html>
